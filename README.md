@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Shield
 
-## Getting Started
-
-First, run the development server:
+Plan, Capture, Analyze. Daily AM checklist, notes and overview.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev -- --port 3217
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without Supabase keys the app runs in **local mode**: no login, data stays in this browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Connect Supabase (free plan)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Sign up at supabase.com (Free plan, no card) and create a project named `shield`.
+   Pick the region closest to you. Keep the database password somewhere safe; the app does not need it.
+2. **SQL Editor → New query**: paste all of `supabase/schema.sql`, press **Run**.
+   This makes the `days` table; each account can only read and change its own rows.
+3. **Authentication → Sign In / Providers → Email**: turn **Confirm email** off, save.
+4. Copy two values:
+   - **Project URL**: Project Settings → Data API (looks like `https://abcd1234.supabase.co`)
+   - **Publishable key**: Project Settings → API Keys (starts with `sb_publishable_`)
+5. In this folder: `cp .env.example .env.local`, paste both values into `.env.local`, restart `npm run dev`.
+6. Open the app → **First time? Create an account** → username, email and password (8+ characters).
+   Sign in later with either the email or the username.
+   Days kept in this browser move up to the account on the first sign-in.
+7. Back in Supabase, **Authentication → Sign In / Providers**: turn **Allow new users to sign up** off,
+   so nobody else can make an account on your app.
 
-## Learn More
+Free plan notes: 500 MB database (years of daily logs use well under 1 MB).
+A project with no activity for 7 days is paused; restore it for free from the dashboard.
 
-To learn more about Next.js, take a look at the following resources:
+## Deploy on Vercel (Hobby plan, free)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Import the folder as a project and add the same two variables
+(`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) under Settings → Environment Variables.
