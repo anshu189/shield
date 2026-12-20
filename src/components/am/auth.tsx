@@ -275,7 +275,7 @@ function SignIn() {
             {msg.text}
           </p>
         )}
-        <Button type="submit" variant="primary" size="md" className="w-full" disabled={busy}>
+        <Button type="submit" variant="primary" size="lg" className="signin-submit w-full" disabled={busy}>
           {busy ? "Please wait" : action}
         </Button>
         <button type="button" className="text-btn signin-switch" onClick={() => go(mode === "in" ? "up" : "in")}>
@@ -320,7 +320,7 @@ function NewPassword({ onDone }: { onDone: () => void }) {
           <input type="password" autoComplete="new-password" minLength={8} required value={again} onChange={(e) => setAgain(e.target.value)} />
         </label>
         {err && <p className="signin-msg err" role="alert">{err}</p>}
-        <Button type="submit" variant="primary" size="md" className="w-full" disabled={busy}>
+        <Button type="submit" variant="primary" size="lg" className="signin-submit w-full" disabled={busy}>
           {busy ? "Please wait" : "Save password"}
         </Button>
       </form>
