@@ -105,46 +105,6 @@ export function verdict(e: DayEntry): Verdict {
   return { word: "No trade", tone: "none", why: `${side}Waiting for ${missing.join(", ")}.`, missing, done, warnings };
 }
 
-/* ── sample history (deterministic), so the overview has something to show ── */
-function rng(seed: number) {
-  return () => {
-    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-export function sampleHistory(before: string, days = 255): DayEntry[] {
-  const r = rng(20261220);
-  const odds = [0.97, 0.94, 0.9, 0.72, 0.66, 0.84, 0.58];
-  const out: DayEntry[] = [];
-  const d = new Date(before + "T00:00:00Z");
-  while (out.length < days) {
-    d.setUTCDate(d.getUTCDate() - 1);
-    if (d.getUTCDay() === 0 || d.getUTCDay() === 6) continue;
-    const date = d.toISOString().slice(0, 10);
-    if (r() < 0.08) { out.push({ ...emptyDay(date), notes: "__skip" }); continue; }
-    let streak = true;
-    const ticks = odds.map((p) => {
-      const ok = r() < (streak ? p : p * 0.5);
-      if (!ok) streak = false;
-      return ok;
-    });
-    const prev: Dir = r() < 0.52 ? "bull" : "bear";
-    const pr = r();
-    out.push({
-      date, group: r() < 0.82 ? "ind" : "met", ticks,
-      weekly: r() < 0.7 ? prev : prev === "bull" ? "bear" : "bull",
-      prev,
-      profile: ticks[3] ? (pr < 0.38 ? "asia" : pr < 0.7 ? "london" : "ny") : null,
-      adr: r() < 0.8 ? "lt80" : "gt80",
-      notes: "",
-    });
-  }
-  return out.filter((e) => e.notes !== "__skip").reverse();
-}
-
 /* ── overview stats ── */
 export interface Overview {
   logged: number;

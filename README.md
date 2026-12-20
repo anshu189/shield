@@ -38,7 +38,7 @@ It runs in two modes:
 **Settings**
 - Change username (once every 15 days, enforced in the database) and email.
 - Change password, or get a reset link by email.
-- Preferences: default pair, heatmap week start, sample history on or off.
+- Preferences: default pair and heatmap week start.
 - Export every logged day as JSON.
 - Sign out on this device or everywhere. Delete account.
 

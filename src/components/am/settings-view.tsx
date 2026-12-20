@@ -230,18 +230,6 @@ function PrefsCard() {
           ]}
         />
       </Row>
-      <Row name="Sample history" desc="Example days mixed into Overview until you have your own.">
-        <Choice
-          bare
-          label="Sample history"
-          value={prefs.sample ? "on" : "off"}
-          onChange={(v) => set({ sample: v === "on" })}
-          options={[
-            { value: "on", label: "Show" },
-            { value: "off", label: "Hide" },
-          ]}
-        />
-      </Row>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/motion/checkbox";
 import { Button } from "@/components/motion/button/base";
 import { toast } from "@/components/motion/animated-toast-stack";
@@ -17,8 +17,9 @@ const dirName = (d: Dir) => (d === "bull" ? "Bullish" : "Bearish");
 const savedAt = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
 export default function TodayView() {
-  const { ready, today, dayOf, patch, toggle, log, clear, logged } = useShieldStore();
+  const { ready, today, dayOf, patch, toggle, log, clear, remove, logged } = useShieldStore();
   const [date, setDate] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null); // date whose delete is waiting for a yes
   if (!ready) return <div aria-busy="true" />;
 
   const d = date ?? today;
@@ -35,6 +36,14 @@ export default function TodayView() {
       (how) => toast.success(how === "saved" ? "Log saved" : "Log updated", { description: formatDay(d) }),
       () => toast.error("Log not saved", { description: "Check your connection and press Save again." }),
     );
+
+  const del = () => {
+    setAsking(null);
+    remove(d).then(
+      () => toast.success("Log deleted", { description: formatDay(d) }),
+      () => toast.error("Log not deleted", { description: "Check your connection and try again." }),
+    );
+  };
 
   return (
     <>
@@ -88,6 +97,24 @@ export default function TodayView() {
             {t.loggedAt ? "Update log" : "Save log"}
           </Button>
           <p className="hint">{t.loggedAt ? `Saved at ${savedAt(t.loggedAt)}. Counts in Overview.` : "Not saved yet."}</p>
+          {t.loggedAt &&
+            (asking === d ? (
+              <div className="del-ask" role="group" aria-label="Delete this log">
+                <span>Delete this log? It can't be undone.</span>
+                <span className="del-ask-btns">
+                  <button type="button" className="text-btn" onClick={() => setAsking(null)}>
+                    Cancel
+                  </button>
+                  <button type="button" className="del-yes" onClick={del}>
+                    Delete
+                  </button>
+                </span>
+              </div>
+            ) : (
+              <button type="button" className="text-btn del-log" onClick={() => setAsking(d)}>
+                <Trash2 size={13} aria-hidden /> Delete log
+              </button>
+            ))}
         </section>
 
         <section className="card span-7" aria-labelledby="h-check">

@@ -181,10 +181,30 @@ function useStore(userId: string | null, pair: Group) {
     [state],
   );
 
+  /* "Delete log": remove the day here and in Supabase; rejects (and restores it) when the delete fails */
+  const remove = useCallback(
+    async (date: string) => {
+      const s = ref.current;
+      if (!s?.days[date]) return;
+      const { [date]: gone, ...rest } = s.days;
+      commit({ ...s, days: rest });
+      dirty.current.delete(date);
+      const sb = supabase();
+      if (!sb || !userId) return;
+      const { error } = await sb.from("days").delete().eq("user_id", userId).eq("date", date);
+      if (error) {
+        const now = ref.current;
+        if (now) commit({ ...now, days: { ...now.days, [date]: gone } });
+        throw new Error("not deleted");
+      }
+    },
+    [commit, userId],
+  );
+
   /* every stored day, for the data export in Settings */
   const all = useMemo(() => (state ? Object.values(state.days).sort((a, b) => a.date.localeCompare(b.date)) : []), [state]);
 
-  return { ready: !!state && !!today, today, dayOf, patch, toggle, log, clear, logged, all };
+  return { ready: !!state && !!today, today, dayOf, patch, toggle, log, clear, remove, logged, all };
 }
 
 type Store = ReturnType<typeof useStore>;

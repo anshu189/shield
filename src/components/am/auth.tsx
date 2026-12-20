@@ -15,9 +15,13 @@ import { cloudOn, supabase } from "@/lib/supabase";
 export interface Prefs {
   pair: Group; // default pair for a new day
   weekStart: 0 | 1; // heatmap rows start on Sunday (0) or Monday (1)
-  sample: boolean; // mix sample history into Overview
 }
-export const DEFAULT_PREFS: Prefs = { pair: "ind", weekStart: 1, sample: true };
+export const DEFAULT_PREFS: Prefs = { pair: "ind", weekStart: 1 };
+/* keep only known keys (older saves may carry settings that no longer exist) */
+const cleanPrefs = (p: Partial<Prefs> | null | undefined): Prefs => ({
+  pair: p?.pair === "met" ? "met" : DEFAULT_PREFS.pair,
+  weekStart: p?.weekStart === 0 ? 0 : DEFAULT_PREFS.weekStart,
+});
 
 export interface Profile {
   username: string;
@@ -69,7 +73,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     const sb = supabase();
     if (!sb) {
       try {
-        setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") });
+        setPrefs(cleanPrefs(JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}")));
       } catch {}
       return;
     }
@@ -95,7 +99,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     }
     const { prefs: p, ...rest } = data as Partial<Profile> & { prefs?: Partial<Prefs> | null };
     setProfile({ username: rest.username ?? "", created_at: rest.created_at ?? user.created_at, username_changed_at: rest.username_changed_at ?? null });
-    setPrefs({ ...DEFAULT_PREFS, ...(p ?? {}) });
+    setPrefs(cleanPrefs(p));
   }, [user]);
 
   useEffect(() => {
@@ -108,7 +112,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   const savePrefs = useCallback(
     async (p: Partial<Prefs>) => {
-      const next = { ...prefs, ...p };
+      const next = cleanPrefs({ ...prefs, ...p });
       setPrefs(next);
       const sb = supabase();
       if (!sb || !user) {

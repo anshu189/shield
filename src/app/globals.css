@@ -295,15 +295,19 @@ body {
    Flush with the screen's left edge and full height (no gap), so throwing the cursor to the
    far left always lands on it. Open = pinned wide; collapsed = 52 px icon rail that slides
    open over the page on hover. Icons sit on one vertical line (26 px in) in both states. */
+/* Whole app one step larger on desktop (110 %, like browser zoom). Full-height parts divide by
+   the same factor, because zoom also scales viewport units. Phones keep 100 %. */
+.app { --ui-zoom: 1; }
+@media (min-width: 761px) { .app { --ui-zoom: 1.1; zoom: var(--ui-zoom); } }
 .app {
   --side-open: 232px; --side-rail: 52px; --side-w: var(--side-open);
-  display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100dvh;
+  display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: calc(100dvh / var(--ui-zoom));
   transition: grid-template-columns 220ms var(--ease-out, ease);
 }
 .app[data-collapsed] { --side-w: var(--side-rail); }
 
 .sidebar {
-  position: sticky; z-index: 30; top: 0; height: 100dvh; margin: 0;
+  position: sticky; z-index: 30; top: 0; height: calc(100dvh / var(--ui-zoom)); margin: 0;
   width: var(--side-w);
   display: flex; flex-direction: column; gap: 18px; padding: 14px 8px;
   background: var(--surface); border: 0; border-right: 1px solid var(--line); border-radius: 0; overflow: hidden;
@@ -377,7 +381,7 @@ body {
 /* ── grid + cards ── */
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
 .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; }
-.span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; }
+.span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: 1 / -1; }
 .stack { display: grid; gap: 12px; align-content: start; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin: 0; min-width: 0; }
 .card-title { font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1.25; letter-spacing: -0.01em; margin: 0 0 14px; }
@@ -537,6 +541,24 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .signin-lead { margin: -6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--fg-3); }
 .field-label-row { display: flex; align-items: baseline; justify-content: space-between; }
 .field-label-row .text-btn { padding: 0; margin-bottom: 6px; font-size: 12px; }
+
+/* overview before the first log */
+.card.empty { display: grid; justify-items: start; gap: 6px; padding: 28px 24px; }
+.empty-cta { display: inline-flex; align-items: center; margin-top: 10px; text-decoration: none; }
+
+/* delete log: quiet link under the save hint, asks once before deleting */
+.del-log { display: flex; align-items: center; gap: 5px; width: max-content; margin: 6px auto 0; }
+.del-log:hover { color: var(--bear-ink); }
+.del-ask {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 8px 8px 12px;
+  font-size: 12.5px; color: var(--fg-2); border: 1px solid rgb(255 147 158 / 0.22); border-radius: 10px; background: rgb(128 25 34 / 0.12);
+}
+.del-ask-btns { display: flex; align-items: center; gap: 4px; flex: none; }
+.del-yes {
+  font: inherit; font-size: 12.5px; font-weight: 500; height: 28px; padding: 0 12px; border-radius: 7px; cursor: pointer;
+  color: #fff; background: var(--bear); border: 1px solid rgb(255 147 158 / 0.3);
+}
+.del-yes:hover { background: #9a1f2a; }
 
 /* sign-in screen: one size up from the in-app forms, easy to read at a glance */
 .signin-card { max-width: 440px; padding: 32px; gap: 18px; border-radius: 20px; }
