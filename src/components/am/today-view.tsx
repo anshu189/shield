@@ -141,7 +141,16 @@ export default function TodayView() {
 
         <div className="span-5 stack">
           <section className="card" aria-labelledby="h-read">
-            <h2 id="h-read" className="card-title">{isToday ? "Today's read" : "Read"}</h2>
+            <div className="card-head">
+              <h2 id="h-read" className="card-title">{isToday ? "Today's read" : "Read"}</h2>
+              <button
+                type="button"
+                className="text-btn"
+                onClick={() => patch(d, { weekly: null, prev: null, profile: null, adr: null, notes: "" })}
+              >
+                Clear
+              </button>
+            </div>
             <Choice
               label="Pair"
               options={[{ value: "ind", label: "NQ, ES, YM" }, { value: "met", label: "Gold, Silver" }]}
