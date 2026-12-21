@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { toast } from "@/components/motion/animated-toast-stack";
 import { emptyDay, tradingDay, type DayEntry, type Group } from "./am";
 import { supabase } from "./supabase";
+import { deleteCharts, type ChartImage } from "./images";
 
 /* One store for the whole app, shared by Today and Overview.
    Signed in: Supabase table `days` is the source, this browser keeps a cache.
@@ -25,7 +26,12 @@ const EMPTY: Saved = { days: {}, group: "ind" };
 function readCache(key: string): Saved {
   try {
     const raw = localStorage.getItem(key);
-    if (raw) return { ...EMPTY, ...(JSON.parse(raw) as Partial<Saved>) };
+    if (raw) {
+      const s = { ...EMPTY, ...(JSON.parse(raw) as Partial<Saved>) };
+      const days: Saved["days"] = {};
+      for (const [k, d] of Object.entries(s.days)) days[k] = { ...emptyDay(k, d.group), ...d };
+      return { ...s, days };
+    }
     if (key !== LOCAL_KEY) return EMPTY;
     /* carry over the first build's data: { today, logged[] } */
     const old = localStorage.getItem(OLD_KEY);
@@ -52,7 +58,8 @@ function fromRow(r: Row): StoredDay {
   return { ...emptyDay(r.date, r.data.group ?? "ind"), ...r.data, date: r.date, loggedAt: r.logged_at ?? undefined };
 }
 
-const hasContent = (d: StoredDay) => Boolean(d.loggedAt || d.notes || d.weekly || d.prev || d.profile || d.adr || d.ticks.some(Boolean));
+const hasContent = (d: StoredDay) =>
+  Boolean(d.loggedAt || d.notes || d.weekly || d.prev || d.profile || d.adr || d.traded || d.ticks.some(Boolean) || d.actual || d.actualProfile || d.review || d.images?.length);
 
 /* ── store ── */
 function useStore(userId: string | null, pair: Group) {
@@ -109,7 +116,13 @@ function useStore(userId: string | null, pair: Group) {
 
   /* keep a copy on this device */
   useEffect(() => {
-    if (state) localStorage.setItem(cacheKey(userId), JSON.stringify(state));
+    if (!state) return;
+    try {
+      localStorage.setItem(cacheKey(userId), JSON.stringify(state));
+    } catch {
+      /* local mode keeps images inline: the browser's ~5 MB limit can fill up */
+      if (!userId) toast.error("Browser storage is full", { description: "Remove some chart images, or connect Supabase." });
+    }
   }, [state, userId]);
 
   const flush = useCallback(async (): Promise<boolean> => {
@@ -162,7 +175,18 @@ function useStore(userId: string | null, pair: Group) {
 
   const toggle = useCallback((date: string, i: number) => change(date, (cur) => ({ ...cur, ticks: cur.ticks.map((t, k) => (k === i ? !t : t)) })), [change]);
 
-  const clear = useCallback((date: string) => change(date, (cur, s) => ({ ...emptyDay(date, cur.group ?? s.group), loggedAt: cur.loggedAt })), [change]);
+  const clear = useCallback(
+    (date: string) =>
+      change(date, (cur, s) => ({
+        ...emptyDay(date, cur.group ?? s.group),
+        loggedAt: cur.loggedAt,
+        actual: cur.actual,
+        actualProfile: cur.actualProfile,
+        review: cur.review,
+        images: cur.images,
+      })),
+    [change],
+  );
 
   /* "Save log": sync now; rejects when the save did not reach Supabase */
   const log = useCallback(
@@ -197,14 +221,26 @@ function useStore(userId: string | null, pair: Group) {
         if (now) commit({ ...now, days: { ...now.days, [date]: gone } });
         throw new Error("not deleted");
       }
+      void deleteCharts(gone.images ?? []); // the day's chart files go with it
     },
     [commit, userId],
+  );
+
+  /* chart images: functional updates, so parallel uploads don't overwrite each other */
+  const addImage = useCallback((date: string, img: ChartImage) => change(date, (cur) => ({ ...cur, images: [...(cur.images ?? []), img] })), [change]);
+  const removeImage = useCallback(
+    (date: string, id: string) => {
+      const img = ref.current?.days[date]?.images?.find((i) => i.id === id);
+      change(date, (cur) => ({ ...cur, images: (cur.images ?? []).filter((i) => i.id !== id) }));
+      if (img) void deleteCharts([img]);
+    },
+    [change],
   );
 
   /* every stored day, for the data export in Settings */
   const all = useMemo(() => (state ? Object.values(state.days).sort((a, b) => a.date.localeCompare(b.date)) : []), [state]);
 
-  return { ready: !!state && !!today, today, dayOf, patch, toggle, log, clear, remove, logged, all };
+  return { ready: !!state && !!today, today, dayOf, patch, toggle, log, clear, remove, addImage, removeImage, userId, logged, all };
 }
 
 type Store = ReturnType<typeof useStore>;

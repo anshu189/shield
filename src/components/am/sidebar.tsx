@@ -9,7 +9,7 @@ import { Brand, useAuth } from "@/components/am/auth";
 import { ShieldProvider } from "@/lib/store";
 
 const NAV = [
-  { href: "/", label: "Today", icon: ListChecks },
+  { href: "/", label: "Dashboard", icon: ListChecks },
   { href: "/overview", label: "Overview", icon: ChartColumn },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
@@ -42,7 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="app" data-collapsed={collapsed || undefined}>
       <aside className="sidebar" aria-label="Main" data-hold={hold || undefined} onMouseLeave={() => setHold(false)}>
         <div className="side-top">
-          <Link href="/" className="brand-link" aria-label="Shield, Today">
+          <Link href="/" className="brand-link" aria-label="Shield, Dashboard">
             <Brand />
           </Link>
           <button type="button" className="side-toggle" onClick={flip} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}>

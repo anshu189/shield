@@ -1,10 +1,15 @@
 /* AM daily checklist: steps, day entries, verdict and overview stats.
    Mirrors `01 Strategy/AM Pre-Trade Checklist.md` in the vault. */
 
+import type { ChartImage } from "./images";
+
 export type Group = "ind" | "met";
 export type Dir = "bull" | "bear";
+export type Instrument = "nq" | "es" | "ym" | "gold"; // the pair traded (metals: Gold only, Silver is analysed, never traded)
 export type Profile = "asia" | "london" | "ny";
 export type Adr = "lt80" | "gt80";
+export type Actual = Dir | "range"; // how the day really moved
+export type ActualProfile = Profile | "none"; // which profile really formed
 
 export interface DayEntry {
   date: string; // YYYY-MM-DD, New York trading day
@@ -15,6 +20,13 @@ export interface DayEntry {
   profile: Profile | null;
   adr: Adr | null;
   notes: string;
+  traded: Instrument | null; // the specific pair traded or planned
+  tradedMem?: Partial<Record<Group, Instrument>>; // last pick per Pair group, restored when switching back
+  /* after the session: what really happened */
+  actual: Actual | null;
+  actualProfile: ActualProfile | null;
+  review: string;
+  images: ChartImage[]; // chart screenshots for the day
 }
 
 export interface Step {
@@ -76,8 +88,36 @@ export const formatDay = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso + "T00:00:00Z"));
 
 export const emptyDay = (date: string, group: Group = "ind"): DayEntry => ({
-  date, group, ticks: Array(7).fill(false), weekly: null, prev: null, profile: null, adr: null, notes: "",
+  date, group, ticks: Array(7).fill(false), weekly: null, prev: null, profile: null, adr: null, notes: "", traded: null,
+  actual: null, actualProfile: null, review: "", images: [],
 });
+
+export const INSTRUMENT_NAME: Record<Instrument, string> = { nq: "NQ", es: "ES", ym: "YM", gold: "Gold" };
+export const INSTRUMENTS: Instrument[] = ["nq", "es", "ym", "gold"];
+export const instrumentOpts = (g: Group): { value: Instrument; label: string }[] =>
+  (g === "met" ? (["gold"] as Instrument[]) : (["nq", "es", "ym"] as Instrument[])).map((v) => ({ value: v, label: INSTRUMENT_NAME[v] }));
+
+export const ACTUAL_OPTS: { value: Actual; label: string }[] = [
+  { value: "bull", label: "Bullish" },
+  { value: "bear", label: "Bearish" },
+  { value: "range", label: "Ranged" },
+];
+export const ACTUAL_NAME: Record<Actual, string> = { bull: "Bullish", bear: "Bearish", range: "Ranged" };
+export const ACTUAL_PROFILE_OPTS: { value: ActualProfile; label: string }[] = [
+  { value: "asia", label: "Asia" },
+  { value: "london", label: "London" },
+  { value: "ny", label: "NY" },
+  { value: "none", label: "None" },
+];
+
+/* read vs reality: the call's direction comes from the prev day close */
+export type Match = "match" | "miss" | "range" | "noread";
+export function readMatch(e: DayEntry): Match | null {
+  if (!e.actual) return null;
+  if (e.actual === "range") return "range";
+  if (!e.prev) return "noread";
+  return e.actual === e.prev ? "match" : "miss";
+}
 
 /* ── today's call ── */
 export interface Verdict {
@@ -95,7 +135,7 @@ export function verdict(e: DayEntry): Verdict {
   const warnings: string[] = [];
   if (e.weekly && e.prev && e.weekly !== e.prev) warnings.push("Weekly is against the prev day close. Context only.");
   if (e.adr === "gt80") warnings.push("ADR over 80 %. Little room left.");
-  const gold = e.group === "met" ? " Gold" : "";
+  const gold = e.traded ? ` ${INSTRUMENT_NAME[e.traded]}` : e.group === "met" ? " Gold" : "";
   if (missing.length === 0) {
     if (!e.prev) return { word: "Trade", tone: "ready", why: "All 7 checks ticked. Set the prev day direction.", missing, done, warnings };
     const long = e.prev === "bull";
@@ -112,24 +152,129 @@ export interface Overview {
   long: number;
   short: number;
   calendar: { date: string; count: number }[];
-  trend: { date: string; label: string; checks: number }[];
   missed: { id: string; label: string; value: number }[];
-  profiles: { id: Profile; label: string; value: number }[];
+  profiles: { id: ActualProfile; label: string; value: number }[]; // what really formed
+  review: Review;
+  pairs: PairRow[];
+}
+
+/* per traded pair, split by the read's side (prev day close) */
+export interface PairRow {
+  id: Instrument | "none";
+  label: string;
+  days: number;
+  long: number;
+  short: number;
+  longRight: number; longCompared: number; // long reads that matched what happened
+  shortRight: number; shortCompared: number;
+}
+
+/* Overview filters: side = the read's direction (prev day close) */
+export type SideFilter = "all" | "long" | "short";
+export type PairFilter = "all" | Instrument;
+export function filterDays(entries: DayEntry[], side: SideFilter, pair: PairFilter) {
+  return entries.filter(
+    (e) => (side === "all" || e.prev === (side === "long" ? "bull" : "bear")) && (pair === "all" || e.traded === pair),
+  );
+}
+
+/* read vs what happened, over reviewed days */
+export interface Review {
+  reviewed: number; // days with "Day moved" filled in
+  match: number; // moved the way of the prev day close
+  miss: number; // moved against it
+  range: number; // ranged day
+  noread: number; // reviewed, but no prev day close set
+  dirPct: number | null; // match / (match + miss)
+  profileRight: number; // read profile == profile that formed
+  profileCompared: number; // days with both set
+  profilePct: number | null;
+  days: ReviewDay[]; // reviewed days, oldest first
+}
+
+/* one reviewed day: the read against what really happened */
+export interface ReviewDay {
+  date: string;
+  dir: "right" | "wrong" | "range" | "none"; // none = no prev day close set
+  prof: "right" | "wrong" | "none"; // none = a profile is missing on one side
+  read: Dir | null;
+  actual: Actual | null;
+  profile: Profile | null;
+  actualProfile: ActualProfile | null;
 }
 
 export function overview(entries: DayEntry[]): Overview {
   const full = entries.filter((e) => e.ticks.every(Boolean));
   const missed = STEPS.map((s, i) => ({ id: s.id, label: `${i + 1} ${s.short}`, value: entries.filter((e) => !e.ticks[i]).length }));
-  const profiles = (["asia", "london", "ny"] as Profile[]).map((p) => ({ id: p, label: PROFILE_NAME[p], value: entries.filter((e) => e.profile === p).length }));
-  const short = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" });
+  const profiles = (["asia", "london", "ny", "none"] as ActualProfile[]).map((p) => ({
+    id: p,
+    label: p === "none" ? "No profile" : PROFILE_NAME[p],
+    value: entries.filter((e) => e.actualProfile === p).length,
+  }));
+  const m = entries.map(readMatch);
+  const count = (k: Match) => m.filter((x) => x === k).length;
+  const [match, miss] = [count("match"), count("miss")];
+  const both = entries.filter((e) => e.profile && e.actualProfile);
+  const profileRight = both.filter((e) => e.profile === e.actualProfile).length;
+  const review: Review = {
+    reviewed: m.filter(Boolean).length,
+    match,
+    miss,
+    range: count("range"),
+    noread: count("noread"),
+    dirPct: match + miss ? Math.round((match / (match + miss)) * 100) : null,
+    profileRight,
+    profileCompared: both.length,
+    profilePct: both.length ? Math.round((profileRight / both.length) * 100) : null,
+    days: entries
+      .filter((e) => e.actual || e.actualProfile)
+      .map((e) => {
+        const rm = readMatch(e);
+        return {
+          date: e.date,
+          dir: rm === "match" ? "right" : rm === "miss" ? "wrong" : rm === "range" ? "range" : "none",
+          prof: e.profile && e.actualProfile ? (e.profile === e.actualProfile ? "right" : "wrong") : "none",
+          read: e.prev,
+          actual: e.actual,
+          profile: e.profile,
+          actualProfile: e.actualProfile,
+        } satisfies ReviewDay;
+      })
+      .sort((a, b) => a.date.localeCompare(b.date)),
+  };
   return {
     logged: entries.length,
     full: full.length,
     long: full.filter((e) => e.prev === "bull").length,
     short: full.filter((e) => e.prev === "bear").length,
     calendar: entries.map((e) => ({ date: e.date, count: e.ticks.filter(Boolean).length })),
-    trend: entries.slice(-30).map((e) => ({ date: e.date, label: short.format(new Date(e.date + "T00:00:00Z")), checks: e.ticks.filter(Boolean).length })),
     missed,
     profiles,
+    review,
+    pairs: pairRows(entries),
   };
+}
+
+function pairRows(entries: DayEntry[]): PairRow[] {
+  const ids: (Instrument | "none")[] = [...INSTRUMENTS, "none"];
+  return ids
+    .map((id) => {
+      const days = entries.filter((e) => (e.traded ?? "none") === id);
+      const side = (dir: Dir) => {
+        const m = days.filter((e) => e.prev === dir).map(readMatch);
+        const right = m.filter((x) => x === "match").length;
+        return { n: days.filter((e) => e.prev === dir).length, right, compared: right + m.filter((x) => x === "miss").length };
+      };
+      const [l, s] = [side("bull"), side("bear")];
+      return {
+        id,
+        label: id === "none" ? "Not set" : INSTRUMENT_NAME[id],
+        days: days.length,
+        long: l.n,
+        short: s.n,
+        longRight: l.right, longCompared: l.compared,
+        shortRight: s.right, shortCompared: s.compared,
+      };
+    })
+    .filter((r) => r.days > 0);
 }

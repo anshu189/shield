@@ -242,10 +242,12 @@ export function ActivityHeatmap({ days, label, period, unit: unitProp = CONTRIBU
     if (!tip || !root || !measure) return;
     const place = (glide: boolean) => {
       const box = root.getBoundingClientRect(), cell = tip.anchor.getBoundingClientRect();
-      const width = Math.ceil(measure.getBoundingClientRect().width);
+      // Shield: under CSS zoom (the app runs at 110 %) rects come back zoomed, while the bubble is placed in layout px.
+      const z = root.offsetWidth ? box.width / root.offsetWidth : 1;
+      const width = Math.ceil(measure.getBoundingClientRect().width / z);
       const half = width / 2 + 13;
-      const x = Math.min(Math.max(cell.left - box.left + cell.width / 2, half + 2), box.width - half - 2);
-      const y = cell.top - box.top;
+      const x = Math.min(Math.max((cell.left - box.left + cell.width / 2) / z, half + 2), box.width / z - half - 2);
+      const y = (cell.top - box.top) / z;
       if (glide) {
         animate(tipX, x, motionTokens.spring.snappy);
         animate(tipY, y, motionTokens.spring.snappy);

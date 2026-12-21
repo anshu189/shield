@@ -5,6 +5,7 @@ import { Button } from "@/components/motion/button/base";
 import { toast } from "@/components/motion/animated-toast-stack";
 import { say, useAuth, type Prefs } from "@/components/am/auth";
 import { Choice, PageHead } from "@/components/am/ui";
+import { deleteAllCharts } from "@/lib/images";
 import { useShieldStore } from "@/lib/store";
 import { cloudOn, supabase } from "@/lib/supabase";
 
@@ -290,6 +291,7 @@ function DeleteCard() {
     e.preventDefault();
     if (!ok) return;
     setBusy(true);
+    await deleteAllCharts(user!.id).catch(() => {}); // chart files first: the database can't delete storage files
     const { error } = await supabase()!.rpc("delete_my_account");
     if (error) {
       setBusy(false);

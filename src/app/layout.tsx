@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cal_Sans, Figtree } from "next/font/google";
 import "@/components/arc/foundation.css";
 import "./globals.css";
@@ -9,6 +9,13 @@ const body = Figtree({ variable: "--font-fig", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Shield - Plan, Capture, Analyze",
   description: "Daily AM checklist, notes and overview.",
+  applicationName: "Shield",
+  appleWebApp: { capable: true, title: "Shield", statusBarStyle: "black-translucent" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#070708",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

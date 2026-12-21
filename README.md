@@ -22,12 +22,14 @@ It runs in two modes:
 
 ## Features
 
-**Today**
+**Dashboard**
 - Seven-step checklist. Tap anywhere on a row to tick it.
 - Live call for the day, with a strip showing which checks are done.
 - Today's read: pair, weekly bias, previous day close, session profile, ADR used, setup notes.
 - Save or update the day's log, with a toast confirming it.
 - Move between days with the arrows, or jump to a date from the calendar.
+- "What happened" review after the session, shown against the call as matched or against your read.
+- Chart images per day: paste with Cmd/Ctrl + V, drag and drop, or pick files. Each image is shrunk and converted to WebP before it is saved.
 
 **Overview**
 - Totals: days logged, full-checklist days, long days, short days.
@@ -81,7 +83,7 @@ Open [http://localhost:3000](http://localhost:3000). With no keys set, the app s
 ## Connect Supabase (optional, free plan)
 
 1. **Create a project** at [supabase.com](https://supabase.com). The free plan needs no card.
-2. **Create the tables.** Open **SQL Editor → New query**, paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and press **Run**. The file is safe to run again after updates.
+2. **Create the tables.** Open **SQL Editor → New query**, paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and press **Run**. It creates the tables and the private `charts` image bucket, each locked to its owner. The file is safe to run again after updates.
 3. **Email settings.** In **Authentication → Sign In / Providers → Email**, turn **Confirm email** off if you want accounts to work straight after sign-up.
 4. **Redirect URLs.** In **Authentication → URL Configuration**, add `http://localhost:3000` (and your live address once deployed). Password-reset and email-change links only return to addresses on this list.
 5. **Keys.** Copy the example env file:
@@ -100,7 +102,7 @@ Open [http://localhost:3000](http://localhost:3000). With no keys set, the app s
 6. **Restart** `npm run dev` and choose **First time? Create an account**. You can sign in later with either your email or your username. Days saved in local mode move up to the account on the first sign-in.
 7. **Keep it private (optional).** If the app is only for you, turn off **Allow new users to sign up** under **Authentication → Sign In / Providers** once your account exists.
 
-> **Free plan notes.** The database limit is 500 MB; years of daily logs use well under 1 MB. A project with no activity for 7 days is paused and can be restored for free from the dashboard. The built-in email sender allows only a few emails per hour.
+> **Free plan notes.** The database limit is 500 MB; years of daily logs use well under 1 MB. A project with no activity for 7 days is paused and can be restored for free from the dashboard. The built-in email sender allows only a few emails per hour. Storage is 1 GB; an optimized chart is usually 50 to 300 KB.
 
 ## Deploy to Vercel
 
@@ -125,7 +127,7 @@ Without the two variables, the deployed site runs in local mode.
 ```text
 src/
 ├─ app/
-│  ├─ (app)/            Today (page.tsx), overview/ and settings/ routes
+│  ├─ (app)/            Dashboard (page.tsx), overview/ and settings/ routes
 │  ├─ layout.tsx        fonts, metadata
 │  └─ globals.css       design tokens and all app styles
 ├─ components/

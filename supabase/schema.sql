@@ -131,3 +131,29 @@ revoke all on function public.change_username(text)  from public;
 revoke all on function public.delete_my_account()    from public;
 grant execute on function public.change_username(text) to authenticated;
 grant execute on function public.delete_my_account()   to authenticated;
+
+-- ── chart images ──────────────────────────────────────────────────────────
+-- Private bucket. Each user's files live under "<user id>/<date>/<file>.webp"
+-- and only that user can read, add or delete them. The app converts every
+-- image to WebP (or JPEG where the browser can't make WebP) before upload.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('charts', 'charts', false, 5242880, array['image/webp', 'image/jpeg', 'image/png'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "charts: read own"   on storage.objects;
+drop policy if exists "charts: add own"    on storage.objects;
+drop policy if exists "charts: change own" on storage.objects;
+drop policy if exists "charts: delete own" on storage.objects;
+
+create policy "charts: read own" on storage.objects for select to authenticated
+  using (bucket_id = 'charts' and (storage.foldername(name))[1] = (select auth.uid()::text));
+create policy "charts: add own" on storage.objects for insert to authenticated
+  with check (bucket_id = 'charts' and (storage.foldername(name))[1] = (select auth.uid()::text));
+create policy "charts: change own" on storage.objects for update to authenticated
+  using (bucket_id = 'charts' and (storage.foldername(name))[1] = (select auth.uid()::text));
+create policy "charts: delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'charts' and (storage.foldername(name))[1] = (select auth.uid()::text));
